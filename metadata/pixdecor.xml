@@ -193,6 +193,19 @@
 				<default>5</default>
 				<min>0</min>
 			</option>
+<option name="app_corner_radius" type="int">
+<_short>Application Corner Radius</_short>
+<_long>Radius in logical pixels applied to the application content itself, independent of the border rounding. 0 disables.</_long>
+<default>0</default>
+<min>0</min>
+<max>48</max>
+</option>
+<option name="round_top" type="bool">
+<_short>Round Top of Application</_short>
+<_long>Round the top two corners of the application content (under the titlebar). Does not affect the titlebar or the border.</_long>
+<default>true</default>
+</option>
+
 			<option name="shadow_radius" type="int">
 				<_short>Shadow Radius</_short>
 				<_long>The radius for shadows.</_long>

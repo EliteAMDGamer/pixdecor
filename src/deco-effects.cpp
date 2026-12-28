@@ -33,6 +33,7 @@
 
 #include "deco-effects.hpp"
 #include "smoke-shaders.hpp"
+#include "rounded-corners.hpp"
 
 
 namespace wf
@@ -1675,6 +1676,7 @@ layout(location = 2) uniform int border_size;
 layout(location = 5) uniform int width;
 layout(location = 6) uniform int height;
 layout(location = 7) uniform int corner_radius;
+    layout(location = 10) uniform int corner_radius_bottom;
 layout(location = 8) uniform int shadow_radius;
 layout(location = 9) uniform vec4 shadow_color;
 
@@ -1707,13 +1709,13 @@ void main() {
         imageStore(out_tex, pos, mix(c, s, clamp(d - float(corner_radius), 0.0, 1.0)));
     }
     // bottom left corner
-    if (pos.x < (shadow_radius * 2 + corner_radius) && pos.y > height - (shadow_radius * 2 + corner_radius))
+    if (pos.x < (shadow_radius * 2 + corner_radius_bottom) && pos.y > height - (shadow_radius * 2 + corner_radius_bottom))
     {
-        d = distance(vec2(float((shadow_radius * 2 + corner_radius)), float((height - 1) - (shadow_radius * 2 + corner_radius))), vec2(pos)) - float(corner_radius);
+        d = distance(vec2(float((shadow_radius * 2 + corner_radius_bottom)), float((height - 1) - (shadow_radius * 2 + corner_radius_bottom))), vec2(pos)) - float(corner_radius_bottom);
         s = mix(c, m, 1.0 - exp(-pow(d * diffuse, 2.0)));
         c = imageLoad(in_tex, pos);
-        d = distance(vec2(float((shadow_radius * 2 + corner_radius)), float((height - 1) - (shadow_radius * 2 + corner_radius))), vec2(pos));
-        imageStore(out_tex, pos, mix(c, s, clamp(d - float(corner_radius), 0.0, 1.0)));
+        d = distance(vec2(float((shadow_radius * 2 + corner_radius_bottom)), float((height - 1) - (shadow_radius * 2 + corner_radius_bottom))), vec2(pos));
+        imageStore(out_tex, pos, mix(c, s, clamp(d - float(corner_radius_bottom), 0.0, 1.0)));
     }
     // top
     if (pos.x >= shadow_radius * 2 + corner_radius && pos.x <= width - shadow_radius * 2 + corner_radius && pos.y < shadow_radius * 2)
@@ -1737,16 +1739,16 @@ void main() {
         imageStore(out_tex, pos, mix(c, s, clamp(d - float(corner_radius), 0.0, 1.0)));
     }
     // bottom right corner
-    if (pos.x > (width - 1) - (shadow_radius * 2 + corner_radius) && pos.y > (height - 1) - (shadow_radius * 2 + corner_radius))
+    if (pos.x > (width - 1) - (shadow_radius * 2 + corner_radius_bottom) && pos.y > (height - 1) - (shadow_radius * 2 + corner_radius_bottom))
     {
-        d = distance(vec2(float((width - 1) - (shadow_radius * 2 + corner_radius)), float((height - 1) - (shadow_radius * 2 + corner_radius))), vec2(pos)) - float(corner_radius);
+        d = distance(vec2(float((width - 1) - (shadow_radius * 2 + corner_radius_bottom)), float((height - 1) - (shadow_radius * 2 + corner_radius_bottom))), vec2(pos)) - float(corner_radius_bottom);
         s = mix(c, m, 1.0 - exp(-pow(d * diffuse, 2.0)));
         c = imageLoad(in_tex, pos);
-        d = distance(vec2(float((width - 1) - (shadow_radius * 2 + corner_radius)), float((height - 1) - (shadow_radius * 2 + corner_radius))), vec2(pos));
-        imageStore(out_tex, pos, mix(c, s, clamp(d - float(corner_radius), 0.0, 1.0)));
+        d = distance(vec2(float((width - 1) - (shadow_radius * 2 + corner_radius_bottom)), float((height - 1) - (shadow_radius * 2 + corner_radius_bottom))), vec2(pos));
+        imageStore(out_tex, pos, mix(c, s, clamp(d - float(corner_radius_bottom), 0.0, 1.0)));
     }
     // bottom
-    if (pos.x >= (shadow_radius * 2 + corner_radius) && pos.x <= (width - 1) - (shadow_radius * 2 + corner_radius) && pos.y > (height - 1) - shadow_radius * 2)
+    if (pos.x >= (shadow_radius * 2 + corner_radius_bottom) && pos.x <= (width - 1) - (shadow_radius * 2 + corner_radius_bottom) && pos.y > (height - 1) - shadow_radius * 2)
     {
         d = distance(vec2(float(pos.x), float((height - 1) - shadow_radius * 2)), vec2(pos));
         imageStore(out_tex, pos, mix(c, m, 1.0 - exp(-pow(d * diffuse, 2.0))));
@@ -2579,6 +2581,7 @@ void smoke_t::step_effect(const wf::scene::render_instruction_t& data, wf::geome
             GL_CALL(glUniform1i(5, rectangle.width));
             GL_CALL(glUniform1i(6, rectangle.height));
             GL_CALL(glUniform1i(7, rounded_corner_radius));
+            GL_CALL(glUniform1i(10, (((int)border_size <= 0) && ((int)app_corner_radius > (int)rounded_corner_radius)) ? (int)app_corner_radius : (int)rounded_corner_radius));
             if (std::string(overlay_engine) == "rounded_corners")
             {
                 GLfloat shadow_color_f[4] =

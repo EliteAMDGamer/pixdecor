@@ -19,6 +19,7 @@
 #include <wayfire/bindings-repository.hpp>
 #include <wayfire/plugins/ipc/ipc-activator.hpp>
 #include "shade.hpp"
+#include "rounded-corners.hpp"
 
 namespace wf
 {
@@ -72,10 +73,12 @@ class wayfire_pixdecor : public wf::plugin_interface_t
     wf::effect_hook_t pre_hook;
     bool hook_set = false;
 
+    OpenGL::program_t corners_program;
+
     wf::axis_callback shade_axis_cb;
 
     wf::signal::connection_t<wf::txn::transaction_applied_signal> on_tx_applied =
-        [] (wf::txn::transaction_applied_signal *ev)
+        [=] (wf::txn::transaction_applied_signal *ev)
     {
         for (const auto& obj : ev->self->get_objects())
         {
@@ -84,6 +87,11 @@ class wayfire_pixdecor : public wf::plugin_interface_t
                 if (auto deco = toplevel->get_data<simple_decorator_t>())
                 {
                     deco->update_decoration_size();
+                }
+
+                if (auto view = wf::find_view_for_toplevel(toplevel))
+                {
+                    update_corners(view);
                 }
             }
         }
@@ -184,6 +192,37 @@ class wayfire_pixdecor : public wf::plugin_interface_t
         for (auto& view : wf::get_core().get_all_views())
         {
             pop_transformer(view);
+        }
+    }
+
+    void update_corners(wayfire_view view)
+    {
+        if (!view || !view->is_mapped())
+        {
+            return;
+        }
+
+        auto tmgr = view->get_transformed_node();
+        const bool wanted  = (int)app_corner_radius > 0;
+        const bool present = tmgr->get_transformer(corners_transformer_name) != nullptr;
+
+        if (wanted && !present)
+        {
+            tmgr->add_transformer(
+                std::make_shared<rounded_corners_t>(view, &corners_program),
+                wf::TRANSFORMER_2D, corners_transformer_name);
+        } else if (!wanted && present)
+        {
+            tmgr->rem_transformer(corners_transformer_name);
+        }
+    }
+
+    void update_all_corners()
+    {
+        for (auto& view : wf::get_core().get_all_views())
+        {
+            update_corners(view);
+            view->damage();
         }
     }
 
@@ -329,6 +368,14 @@ class wayfire_pixdecor : public wf::plugin_interface_t
         {
             update_view_decoration(view);
         }
+
+        wf::gles::run_in_context_if_gles([&]
+        {
+            corners_program.compile(corners_vertex_source, corners_frag_source);
+        });
+
+        app_corner_radius.set_callback([=] () { update_all_corners(); });
+        update_all_corners();
 
         border_size.set_callback([=]
         {
@@ -527,12 +574,27 @@ class wayfire_pixdecor : public wf::plugin_interface_t
     {
         for (auto view : wf::get_core().get_all_views())
         {
+            if (view->get_transformed_node()->get_transformer(corners_transformer_name))
+            {
+                view->get_transformed_node()->rem_transformer(corners_transformer_name);
+            }
+        }
+
+        app_corner_radius.set_callback([] {});
+
+        for (auto view : wf::get_core().get_all_views())
+        {
             if (auto toplevel = wf::toplevel_cast(view))
             {
                 remove_decoration(toplevel);
                 wf::get_core().tx_manager->schedule_object(toplevel->toplevel());
             }
         }
+
+        wf::gles::run_in_context_if_gles([&]
+        {
+            corners_program.free_resources();
+        });
 
         if (hook_set)
         {
